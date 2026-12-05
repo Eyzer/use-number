@@ -13,7 +13,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadRecords(1);
   await loadUploadCfg();
 
-  $('typeSelect').addEventListener('change', onTypeChange);
+  $('typeSelect').addEventListener('change', updatePreview);
+  $('titleInput').addEventListener('input', updatePreview);
+  $('receiverInput').addEventListener('input', updatePreview);
   $('takeBtn').addEventListener('click', takeNumber);
   document.querySelectorAll('#archSeg button').forEach(b => {
     b.addEventListener('click', () => {
@@ -57,19 +59,30 @@ async function loadTypes() {
       o.textContent = `${t.prefix}${t.suffix}`;
       sel.appendChild(o);
     });
-    if (keep) { sel.value = keep; onTypeChange(); }
+    if (keep) { sel.value = keep; updatePreview(); }
   } catch (e) {
     toast('加载字号类型失败');
   }
 }
 
-async function onTypeChange() {
+// 必填项（类型、标题、领取人）全部填写后才展示预览号码
+async function updatePreview() {
   const id = $('typeSelect').value;
+  const title = $('titleInput').value.trim();
+  const receiver = $('receiverInput').value.trim();
   const box = $('preview');
   if (!id) {
     box.innerHTML = '<span class="placeholder">选择类型后显示</span>';
     return;
   }
+  const miss = [];
+  if (!title) miss.push('公文标题');
+  if (!receiver) miss.push('领取人');
+  if (miss.length) {
+    box.innerHTML = `<span class="placeholder">填写${miss.join('与')}后显示</span>`;
+    return;
+  }
+  box.innerHTML = '<span class="placeholder">获取中…</span>';
   try {
     const r = await fetch(`${API}/public/next?type_id=${encodeURIComponent(id)}`);
     const d = await r.json();
